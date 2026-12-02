@@ -107,6 +107,14 @@ export async function GET(request) {
     sheet.addRow(values);
   });
 
+  // Totals row (price + technician charge)
+  const sum = (key) => rows.reduce((a, r) => a + (Number(r[key]) || 0), 0);
+  const totalValues = ["", "Total", ...SOLD_COLUMNS.map((c) =>
+    c.key === "device_price" || c.key === "technican_charge" ? sum(c.key) : ""
+  )];
+  const totalRow = sheet.addRow(totalValues);
+  totalRow.font = { bold: true };
+
   // Borders and alignment
   sheet.eachRow((row, rowNumber) => {
     if (rowNumber < 4) return;
@@ -123,6 +131,11 @@ export async function GET(request) {
         horizontal: rowNumber === 4 ? "center" : "left",
       };
     });
+  });
+
+  // Money columns as real numbers (so Excel can sum them)
+  SOLD_COLUMNS.forEach((c, i) => {
+    if (c.type === "money") sheet.getColumn(i + 2).numFmt = "#,##0";
   });
 
   sheet.views = [{ state: "frozen", ySplit: 4 }];

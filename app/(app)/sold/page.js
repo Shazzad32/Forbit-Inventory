@@ -45,7 +45,7 @@ export default async function SoldPage({ searchParams }) {
         ]}
       >
         <Link href={`/sold/export${exportQs ? `?${exportQs}` : ""}`} className="btn" prefetch={false}>
-          <Icon name="download" /> Download CSV
+          <Icon name="download" /> Download Excel
         </Link>
         <Link href="/retail" className="btn btn-ghost">
           Back to retail

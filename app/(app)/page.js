@@ -13,7 +13,11 @@ const pct = (n, total) => (total ? Math.round((n / total) * 100) : 0);
 function SplitBar({ voice, nonVoice }) {
   return (
     <>
-      <div className="split" role="img" aria-label={`${voice} voice, ${nonVoice} non-voice`}>
+      <div
+        className="split"
+        role="img"
+        aria-label={`${voice} voice, ${nonVoice} non-voice`}
+      >
         <span className="v" style={{ flexGrow: voice }} />
         <span className="n" style={{ flexGrow: nonVoice }} />
       </div>
@@ -31,12 +35,14 @@ function SplitBar({ voice, nonVoice }) {
   );
 }
 
-function Metric({ href, icon, label, data, extra }) {
+function Metric({ href, icon, label, data, extra, color }) {
   return (
-    <Link href={href} className="panel metric">
+    <Link href={href} className="panel metric" style={{ "--tone": color }}>
       <span className="metric-top">
-        {label}
-        <Icon name={icon} />
+        <span>{label}</span>
+        <span className="metric-ico">
+          <Icon name={icon} />
+        </span>
       </span>
       <span className="big">{data.total}</span>
       <div>
@@ -50,7 +56,10 @@ function Metric({ href, icon, label, data, extra }) {
 export default async function Dashboard({ searchParams }) {
   const sp = await searchParams;
   // The server lists are optional and slow-ish: wait at most 4s, and never break the dashboard if they fail.
-  const [s, assigned] = await Promise.all([dashboardStats(one(sp.m)), getAssignedIds(4000).catch(() => null)]);
+  const [s, assigned] = await Promise.all([
+    dashboardStats(one(sp.m)),
+    getAssignedIds(4000).catch(() => null),
+  ]);
   const m = s.month;
 
   let due = null;
@@ -60,16 +69,36 @@ export default async function Dashboard({ searchParams }) {
   }
 
   const places = [
-    { label: "Store", href: "/store", color: "var(--c-store)", n: s.store.total },
-    { label: "In retail", href: "/retail", color: "var(--c-retail)", n: s.retail.total },
-    { label: "Rangs", href: "/rangs", color: "var(--c-rangs)", n: s.rangs.total },
-    { label: "Returned", href: "/return", color: "var(--c-return)", n: s.returned.total },
+    {
+      label: "Store",
+      href: "/store",
+      color: "var(--c-store)",
+      n: s.store.total,
+    },
+    {
+      label: "In retail",
+      href: "/retail",
+      color: "var(--c-retail)",
+      n: s.retail.total,
+    },
+    {
+      label: "Rangs",
+      href: "/rangs",
+      color: "var(--c-rangs)",
+      n: s.rangs.total,
+    },
+    {
+      label: "Returned",
+      href: "/return",
+      color: "var(--c-return)",
+      n: s.returned.total,
+    },
     { label: "Sold", href: "/sold", color: "var(--c-sold)", n: s.sold.count },
   ];
   const topPurpose = Math.max(1, ...Object.values(m.purposes));
 
   return (
-    <div className="page">
+    <div className="page dash">
       <PageHeader title="Dashboard" sub="Where every device is right now">
         <Link href="/devices/new" className="btn">
           <Icon name="plus" /> Add device
@@ -83,14 +112,25 @@ export default async function Dashboard({ searchParams }) {
           </h2>
           <span className="stat">
             <span className="sr-only">Total devices</span>
-            <b className="num" style={{ font: "700 1.5rem/1 var(--f-display)" }}>
+            <b
+              className="num"
+              style={{ font: "700 1.5rem/1 var(--f-display)" }}
+            >
               {s.totalDevices}
             </b>
           </span>
         </div>
-        <div className="dist-bar" role="img" aria-label="Share of devices by location">
+        <div
+          className="dist-bar"
+          role="img"
+          aria-label="Share of devices by location"
+        >
           {places.map((p) => (
-            <span key={p.label} style={{ flexGrow: p.n, background: p.color }} title={`${p.label}: ${p.n}`} />
+            <span
+              key={p.label}
+              style={{ flexGrow: p.n, background: p.color }}
+              title={`${p.label}: ${p.n}`}
+            />
           ))}
         </div>
         <ul className="legend">
@@ -100,7 +140,8 @@ export default async function Dashboard({ searchParams }) {
                 <span className="dot" style={{ background: p.color }} />
                 <span>{p.label}</span>
                 <span className="v">
-                  {p.n} <span className="muted">· {pct(p.n, s.totalDevices)}%</span>
+                  {p.n}{" "}
+                  <span className="muted">· {pct(p.n, s.totalDevices)}%</span>
                 </span>
               </Link>
             </li>
@@ -109,12 +150,13 @@ export default async function Dashboard({ searchParams }) {
       </section>
 
       <section className="metrics" aria-label="Locations">
-        <Metric href="/store" icon="store" label="In store" data={s.store} />
+        <Metric href="/store" icon="store" label="In store" data={s.store} color="var(--c-store)" />
         <Metric
           href="/retail"
           icon="retail"
           label="Retail, unsold"
           data={s.retail}
+          color="var(--c-retail)"
           extra={
             due != null && (
               <p className="split-legend" style={{ marginTop: 0 }}>
@@ -128,8 +170,14 @@ export default async function Dashboard({ searchParams }) {
             )
           }
         />
-        <Metric href="/rangs" icon="rangs" label="At Rangs" data={s.rangs} />
-        <Metric href="/return" icon="return" label="Returned" data={s.returned} />
+        <Metric href="/rangs" icon="rangs" label="At Rangs" data={s.rangs} color="var(--c-rangs)" />
+        <Metric
+          href="/return"
+          icon="return"
+          label="Returned"
+          data={s.returned}
+          color="var(--c-return)"
+        />
       </section>
 
       <section className="sales" aria-label="Sales">
@@ -154,11 +202,19 @@ export default async function Dashboard({ searchParams }) {
 
         <div className="panel panel-pad">
           <div className="month-nav">
-            <Link href={`/?m=${m.prev}`} className="icon-btn" aria-label="Previous month">
+            <Link
+              href={`/?m=${m.prev}`}
+              className="icon-btn"
+              aria-label="Previous month"
+            >
               <Icon name="left" />
             </Link>
             <b>{m.label}</b>
-            <Link href={`/?m=${m.next}`} className="icon-btn" aria-label="Next month">
+            <Link
+              href={`/?m=${m.next}`}
+              className="icon-btn"
+              aria-label="Next month"
+            >
               <Icon name="right" />
             </Link>
           </div>
@@ -177,7 +233,10 @@ export default async function Dashboard({ searchParams }) {
               <li className="bar-row" key={name}>
                 <span>{name}</span>
                 <span className="track">
-                  <span className={`fill fill-${name.toLowerCase()}`} style={{ width: `${(n / topPurpose) * 100}%` }} />
+                  <span
+                    className={`fill fill-${name.toLowerCase()}`}
+                    style={{ width: `${(n / topPurpose) * 100}%` }}
+                  />
                 </span>
                 <span className="val">{n}</span>
               </li>
