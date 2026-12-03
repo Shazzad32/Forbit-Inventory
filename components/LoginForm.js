@@ -18,7 +18,7 @@ export default function LoginForm() {
         </span>
       </div>
       <h1>Sign in</h1>
-      <p className="lead">Use your admin account to continue.</p>
+      <p className="lead">Enter the username and password you were given.</p>
 
       {state.error && (
         <p role="alert" className="alert">
@@ -28,10 +28,10 @@ export default function LoginForm() {
       )}
 
       <div>
-        <label className="lab" htmlFor="l-email">
-          Email
+        <label className="lab" htmlFor="l-user">
+          Username
         </label>
-        <input id="l-email" name="email" type="email" required autoComplete="username" placeholder="you@company.com" className="field" />
+        <input id="l-user" name="username" type="text" required autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="Your username" className="field" />
       </div>
       <div>
         <label className="lab" htmlFor="l-pass">

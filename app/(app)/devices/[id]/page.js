@@ -5,11 +5,14 @@ import PageHeader from "@/components/PageHeader";
 import { getDevice, technicianNames } from "@/lib/queries";
 import { SEND_TO } from "@/lib/constants";
 import { one, toInputDate, todayInput } from "@/lib/format";
+import { requirePerm } from "@/lib/session";
+import { can } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Edit device" };
 
 export default async function EditDevice({ params, searchParams }) {
+  const user = await requirePerm("edit");
   const { id } = await params;
   if (!mongoose.isValidObjectId(id)) notFound();
 
@@ -45,7 +48,7 @@ export default async function EditDevice({ params, searchParams }) {
   return (
     <div className="page">
       <PageHeader title={`Edit ${d.device_id}`} sub={to ? `Moving to ${to}` : `Currently in ${d.send_to ?? "Store"}`} />
-      <DeviceForm device={device} technicians={technicians} next={next} />
+      <DeviceForm device={device} technicians={technicians} next={next} lockId={!can(user.role, "editId")} />
     </div>
   );
 }

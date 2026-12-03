@@ -4,32 +4,48 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import mongoose from "mongoose";
-import { COOKIE, MAX_AGE_SECONDS, checkCredentials, createSessionToken } from "@/lib/auth";
-import { assertAuth } from "@/lib/session";
+import { COOKIE, MAX_AGE_SECONDS, checkEnvAdmin, createSessionToken } from "@/lib/auth";
+import { assertAuth, deny } from "@/lib/session";
+import { can } from "@/lib/permissions";
+import { dummyHash, verifyPassword } from "@/lib/password";
 import { connectDb } from "@/lib/db";
-import { Device } from "@/lib/models";
+import { Device, User } from "@/lib/models";
 import { parseInputDate, safePath } from "@/lib/format";
 import { DEVICE_TYPES, PURPOSES, SEND_TO } from "@/lib/constants";
 
 /* ------------------------------ auth ------------------------------ */
 
 export async function login(_prev, formData) {
-  const email = String(formData.get("email") ?? "");
+  const username = String(formData.get("username") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
-
-  let ok = false;
-  try {
-    ok = await checkCredentials(email, password);
-  } catch (err) {
-    return { error: err.message };
-  }
-  if (!ok) {
+  const wrong = async () => {
     await new Promise((r) => setTimeout(r, 700)); // slow down guessing
-    return { error: "Wrong email or password" };
+    return { error: "Wrong username or password" };
+  };
+  if (!username || !password) return wrong();
+
+  let session = null;
+  try {
+    // 1) the owner account from .env (always an admin, so you can never lock yourself out)
+    if (await checkEnvAdmin(username, password)) {
+      session = { id: "env", username: process.env.ADMIN_EMAIL.trim() };
+    } else {
+      // 2) accounts created on the Users page
+      await connectDb();
+      const user = await User.findOne({ username }).select("username passwordHash active").lean();
+      const ok = await verifyPassword(password, user?.passwordHash ?? (await dummyHash()));
+      if (!user || !ok) return wrong();
+      if (!user.active) return { error: "This account is disabled. Ask an admin." };
+      await User.updateOne({ _id: user._id }, { $set: { lastLoginAt: new Date() } });
+      session = { id: String(user._id), username: user.username };
+    }
+  } catch (err) {
+    console.error("login failed:", err);
+    return { error: "Could not sign in right now. Please try again." };
   }
 
   const jar = await cookies();
-  jar.set(COOKIE, await createSessionToken(), {
+  jar.set(COOKIE, await createSessionToken(session), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -95,7 +111,7 @@ async function postSale(deviceId, amount) {
 
 /** Create (no id) or update (id) a device. Used by the add/edit form. */
 export async function saveDevice(_prev, formData) {
-  await assertAuth();
+  const user = await assertAuth();
 
   const get = (k) => String(formData.get(k) ?? "").trim();
   const values = Object.fromEntries(FORM_FIELDS.map((k) => [k, get(k)]));
@@ -103,6 +119,22 @@ export async function saveDevice(_prev, formData) {
   const id = get("id");
   const next = safeNext(get("next"));
   const fail = (error) => ({ error, values, rev: Date.now() });
+
+  // Users may add devices but not edit them; admins can do both.
+  const denied = await deny(id ? "edit" : "add");
+  if (denied) return fail(denied);
+  // Sale / payment details belong to the "workflow" permission (admin). A user adding a device cannot set them.
+  if (!id && !can(user.role, "workflow")) {
+    for (const k of ["install_purpose", "device_price", "technican_charge", "install_date"]) values[k] = "";
+    values.is_complete = false;
+  }
+
+  // Only an admin may change a device's ID: for everyone else the stored ID is kept.
+  if (id && mongoose.isValidObjectId(id) && !can(user.role, "editId")) {
+    await connectDb();
+    const current = await Device.findById(id).select("device_id").lean();
+    if (current) values.device_id = current.device_id;
+  }
 
   if (!values.device_id) return fail("Device ID is required");
   if (values.device_type && !DEVICE_TYPES.includes(values.device_type)) return fail("Invalid device type");
@@ -192,6 +224,8 @@ export async function sendDevice(_prev, formData) {
   const to = get("send_to");
   const values = { send_to: to, issue_by: get("issue_by"), district: get("district"), workshop: get("workshop"), sending_date: get("sending_date") };
   const fail = (error) => ({ error, values, rev: Date.now() });
+  const denied = await deny("workflow");
+  if (denied) return fail(denied);
 
   if (!["Store", "Retail", "Rangs"].includes(to)) return fail("Choose where to send the device");
   const sending = values.sending_date ? parseInputDate(values.sending_date) : new Date();
@@ -234,6 +268,8 @@ export async function sellDevice(_prev, formData) {
     install_date: get("install_date"),
   };
   const fail = (error) => ({ error, values, rev: Date.now() });
+  const denied = await deny("workflow");
+  if (denied) return fail(denied);
 
   if (complete) {
     if (!PURPOSES.includes(values.install_purpose)) return fail("Choose the install purpose");
@@ -285,6 +321,8 @@ export async function returnDevice(_prev, formData) {
   const to = get("send_to") || "Return";
   const values = { problem: get("problem"), send_to: to };
   const fail = (error) => ({ error, values, rev: Date.now() });
+  const denied = await deny("workflow");
+  if (denied) return fail(denied);
 
   if (!["Return", "Store"].includes(to)) return fail("Choose where the device goes");
   if (!values.problem) return fail("Describe the problem");
@@ -310,7 +348,7 @@ export async function returnDevice(_prev, formData) {
 }
 
 export async function deleteDevice(formData) {
-  await assertAuth();
+  if (await deny("delete")) return;
   const id = String(formData.get("id") ?? "");
   if (!mongoose.isValidObjectId(id)) return;
   await connectDb();
@@ -320,7 +358,8 @@ export async function deleteDevice(formData) {
 
 /** Bulk add from a CSV (parsed in the browser). Existing device IDs are skipped. */
 export async function importDevices(rows) {
-  await assertAuth();
+  const denied = await deny("add");
+  if (denied) return { error: denied };
   if (!Array.isArray(rows) || rows.length === 0) return { error: "No rows to import" };
   if (rows.length > 2000) return { error: "Import at most 2000 rows at a time" };
 

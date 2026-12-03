@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { logout } from "@/app/actions";
 import Icon from "./Icon";
+import { can, ROLE_LABEL } from "@/lib/permissions";
 
 const MAIN = [
   { href: "/", label: "Dashboard", icon: "home", exact: true },
@@ -13,6 +14,7 @@ const MAIN = [
   { href: "/rangs", label: "Rangs", icon: "rangs" },
   { href: "/return", label: "Returns", icon: "return" },
 ];
+const ADMIN = [{ href: "/users", label: "Users", icon: "users" }];
 const REPORTS = [
   { href: "/sold", label: "Sold devices", icon: "sold" },
   { href: "/not-paid", label: "Due list", icon: "coin" },
@@ -37,7 +39,7 @@ function Brand() {
  * Desktop: fixed navigation rail on the left.
  * Phone / tablet: the rail slides in from the left (menu button in the top bar).
  */
-export default function AppShell({ children }) {
+export default function AppShell({ children, user }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -77,8 +79,23 @@ export default function AppShell({ children }) {
           {MAIN.map(link)}
           <span className="nav-label">Reports</span>
           {REPORTS.map(link)}
+          {can(user.role, "users") && (
+            <>
+              <span className="nav-label">Admin</span>
+              {ADMIN.map(link)}
+            </>
+          )}
         </nav>
         <div className="side-foot">
+          <div className="me" title={user.username}>
+            <span className="me-avatar" aria-hidden="true">
+              {(user.name || user.username).slice(0, 1).toUpperCase()}
+            </span>
+            <span className="me-text">
+              <b>{user.name || user.username}</b>
+              <small>{ROLE_LABEL[user.role] ?? user.role}</small>
+            </span>
+          </div>
           <form action={logout}>
             <button type="submit" className="logout">
               <Icon name="logout" />

@@ -2,6 +2,8 @@ import Link from "next/link";
 import { deleteDevice } from "@/app/actions";
 import { fmtDate, money } from "@/lib/format";
 import ConfirmButton from "./ConfirmButton";
+import { getCurrentUser } from "@/lib/session";
+import { can } from "@/lib/permissions";
 import Icon from "./Icon";
 
 const TYPE_LABEL = { Voice: "Voice", Non_Voice: "Non-voice" };
@@ -32,7 +34,7 @@ function Cell({ row, col }) {
  * `quick` = row shortcuts like "To Retail" (each opens its own form); `editForm` = which form the edit button opens; `back` = where to return after editing.
  * Pass `actions={false}` for a read-only table.
  */
-export default function DeviceTable({
+export default async function DeviceTable({
   columns,
   rows,
   quick = [],
@@ -42,6 +44,13 @@ export default function DeviceTable({
   emptyHint,
 }) {
   const next = encodeURIComponent(back);
+
+  // Row buttons depend on the role: users only look, admins can send / sell / edit / delete.
+  const user = await getCurrentUser();
+  const canQuick = can(user?.role, "workflow");
+  const canEdit = can(user?.role, editForm ? "workflow" : "edit");
+  const canDelete = can(user?.role, "delete");
+  actions = actions && (canQuick || canEdit || canDelete);
 
   if (rows.length === 0) {
     return (
@@ -96,7 +105,7 @@ export default function DeviceTable({
                 {actions && (
                   <td className="actions">
                     <span className="row-actions">
-                      {quick.map((q) => (
+                      {canQuick && quick.map((q) => (
                         <Link
                           key={q.to}
                           className="go"
@@ -107,18 +116,21 @@ export default function DeviceTable({
                           {q.label} <Icon name="arrow" />
                         </Link>
                       ))}
-                      <Link
-                        className="icon-btn"
-                        href={`/devices/${r._id}${
-                          editForm ? `/${editForm}` : ""
-                        }?next=${next}`}
-                        aria-label={`Edit device ${r.device_id}`}
-                        title="Edit"
-                      >
-                        <Icon name="edit" />
-                        <span className="txt">Edit</span>
-                      </Link>
-                      {/* <form action={deleteDevice}>
+                      {canEdit && (
+                        <Link
+                          className="icon-btn"
+                          href={`/devices/${r._id}${
+                            editForm ? `/${editForm}` : ""
+                          }?next=${next}`}
+                          aria-label={`Edit device ${r.device_id}`}
+                          title="Edit"
+                        >
+                          <Icon name="edit" />
+                          <span className="txt">Edit</span>
+                        </Link>
+                      )}
+                      {canDelete && (
+                        <form action={deleteDevice}>
                         <input type="hidden" name="id" value={r._id} />
                         <ConfirmButton
                           message={`Delete device ${r.device_id}? This cannot be undone.`}
@@ -128,7 +140,8 @@ export default function DeviceTable({
                           <Icon name="trash" />
                           <span className="txt">Delete</span>
                         </ConfirmButton>
-                      </form> */}
+                        </form>
+                      )}
                     </span>
                   </td>
                 )}
