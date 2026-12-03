@@ -34,12 +34,15 @@ import ExcelJS from "exceljs";
 import { allDevices, soldMatch } from "@/lib/queries";
 import { SOLD_COLUMNS } from "@/lib/constants";
 import { fmtDate, toInputDate } from "@/lib/format";
-import { isAuthed } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
+import { can } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request) {
-  if (!(await isAuthed())) {
+  // Any signed-in, active user can download (admin and user both have "view").
+  const user = await getCurrentUser();
+  if (!user || !can(user.role, "view")) {
     return new Response("Unauthorized", { status: 401 });
   }
 
