@@ -2101,3 +2101,8 @@ textarea.field {
 .tech-info {
   font-variant-numeric: tabular-nums;
 }
+
+/* live search: soften the list while new results load */
+.search.is-pending > svg {
+  opacity: 0.45;
+}
