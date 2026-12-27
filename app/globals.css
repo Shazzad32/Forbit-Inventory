@@ -2097,3 +2097,7 @@ textarea.field {
     width: auto;
   }
 }
+
+.tech-info {
+  font-variant-numeric: tabular-nums;
+}

@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import { notFound } from "next/navigation";
 import DeviceForm from "@/components/DeviceForm";
 import PageHeader from "@/components/PageHeader";
-import { getDevice, technicianNames } from "@/lib/queries";
+import { getDevice, technicianList } from "@/lib/queries";
 import { SEND_TO } from "@/lib/constants";
 import { one, toInputDate, todayInput } from "@/lib/format";
 import { requirePerm } from "@/lib/session";
@@ -17,7 +17,7 @@ export default async function EditDevice({ params, searchParams }) {
   if (!mongoose.isValidObjectId(id)) notFound();
 
   const sp = await searchParams;
-  const [d, technicians] = await Promise.all([getDevice(id), technicianNames()]);
+  const [d, technicians] = await Promise.all([getDevice(id), technicianList()]);
   if (!d) notFound();
 
   // "?to=Retail" (from the row quick-links) pre-selects where the device is going.

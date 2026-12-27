@@ -51,6 +51,7 @@ export default async function TechReport({ searchParams }) {
             <Link
               key={t.name}
               className="chip"
+              title={[t.phone, t.district].filter(Boolean).join(" · ") || undefined}
               href={t.name === "(no technician)" ? "/due" : `/due?q=${encodeURIComponent(t.name)}`}
             >
               {t.name} <b>{t.n}</b>

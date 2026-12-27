@@ -1,5 +1,6 @@
 "use client";
 
+import TechnicianInput, { TechnicianOptions } from "./TechnicianInput";
 import Link from "next/link";
 import { useActionState } from "react";
 import { saveDevice } from "@/app/actions";
@@ -75,7 +76,7 @@ export default function DeviceForm({ device = {}, technicians = [], next = "/", 
             </select>
           </Field>
           <Field id="d-tech" label="Technician / issued to">
-            <input id="d-tech" name="issue_by" list="technicians" defaultValue={v.issue_by ?? ""} className="field" autoComplete="off" />
+            <TechnicianInput id="d-tech" technicians={technicians} defaultValue={v.issue_by ?? ""} />
           </Field>
           <Field id="d-district" label="District">
             <input id="d-district" name="district" list="districts" defaultValue={v.district ?? ""} className="field" autoComplete="off" />
@@ -135,11 +136,7 @@ export default function DeviceForm({ device = {}, technicians = [], next = "/", 
         </div>
       </section>
 
-      <datalist id="technicians">
-        {technicians.map((t) => (
-          <option key={t} value={t} />
-        ))}
-      </datalist>
+      <TechnicianOptions technicians={technicians} />
       <datalist id="districts">
         {DISTRICTS.map((d) => (
           <option key={d} value={d} />

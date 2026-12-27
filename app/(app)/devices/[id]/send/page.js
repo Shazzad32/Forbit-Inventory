@@ -2,7 +2,7 @@ import PageHeader from "@/components/PageHeader";
 import SendForm from "@/components/SendForm";
 import { Where } from "@/components/FormParts";
 import { loadWorkflow } from "@/lib/workflow";
-import { technicianNames, workshopNames } from "@/lib/queries";
+import { technicianList, workshopNames } from "@/lib/queries";
 import { todayInput } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +11,7 @@ export const metadata = { title: "Send device" };
 export default async function Page({ params, searchParams }) {
   const { device, next, to } = await loadWorkflow(params, searchParams);
   const editHref = `/devices/${device.id}?next=${encodeURIComponent(next)}`;
-  const [technicians, workshops] = await Promise.all([technicianNames(), workshopNames()]);
+  const [technicians, workshops] = await Promise.all([technicianList(), workshopNames()]);
   const initialTo = ["Store", "Retail", "Rangs"].includes(to) ? to : device.send_to === "Store" ? "Retail" : "Store";
   return (
     <div className="page narrow">

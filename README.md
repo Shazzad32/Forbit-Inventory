@@ -25,3 +25,12 @@ Passwords are stored hashed (scrypt), never in plain text. Logins are saved in t
 To change who can do what, edit **`lib/permissions.js`** (for example remove `"edit"` or `"workflow"` from the `user` list to take those away from users).
 
 The Excel export (Sold devices) includes the **Technician charge** column and a total row.
+
+## Technician list
+
+The technician dropdown (Add device / Edit / Send) reads names from the **`technicians`** collection in MongoDB, plus any name
+already used on a device. A technician you add to that collection appears in the dropdown right away.
+If your collection or field has a different name, set these in `.env` (and in Vercel):
+
+    TECHNICIAN_COLLECTION=technicians
+    TECHNICIAN_NAME_FIELD=name

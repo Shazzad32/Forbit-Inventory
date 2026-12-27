@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { sendDevice } from "@/app/actions";
 import { DISTRICTS, LOCATIONS } from "@/lib/constants";
 import Icon from "./Icon";
+import TechnicianInput, { TechnicianOptions } from "./TechnicianInput";
 import { DeviceFields, Field, FormError, FormFooter } from "./FormParts";
 
 const OPTIONS = ["Store", "Retail", "Rangs"];
@@ -12,6 +13,7 @@ export default function SendForm({ device, technicians, workshops, next, initial
   const [state, action, pending] = useActionState(sendDevice, {});
   const v = state.values ?? {};
   const [to, setTo] = useState(v.send_to || initialTo);
+  const [district, setDistrict] = useState(v.district ?? device.district ?? "");
 
   return (
     <form key={state.rev ?? 0} action={action} className="panel form">
@@ -47,10 +49,18 @@ export default function SendForm({ device, technicians, workshops, next, initial
           {to === "Retail" && (
             <>
               <Field id="s-issue" label="Issue to (technician)">
-                <input id="s-issue" name="issue_by" list="technicians" required defaultValue={v.issue_by ?? device.issue_by} className="field" autoComplete="off" />
+                <TechnicianInput
+                  id="s-issue"
+                  technicians={technicians}
+                  required
+                  defaultValue={v.issue_by ?? device.issue_by}
+                  onMatch={(t) => {
+                    if (t.district && !district.trim()) setDistrict(t.district); // fill the district only if it is still empty
+                  }}
+                />
               </Field>
               <Field id="s-district" label="District">
-                <input id="s-district" name="district" list="districts" required defaultValue={v.district ?? device.district} className="field" autoComplete="off" />
+                <input id="s-district" name="district" list="districts" required value={district} onChange={(e) => setDistrict(e.target.value)} className="field" autoComplete="off" />
               </Field>
             </>
           )}
@@ -60,7 +70,7 @@ export default function SendForm({ device, technicians, workshops, next, initial
         </div>
       </section>
 
-      <datalist id="technicians">{technicians.map((t) => <option key={t} value={t} />)}</datalist>
+      <TechnicianOptions technicians={technicians} />
       <datalist id="workshops">{workshops.map((t) => <option key={t} value={t} />)}</datalist>
       <datalist id="districts">{DISTRICTS.map((t) => <option key={t} value={t} />)}</datalist>
 
